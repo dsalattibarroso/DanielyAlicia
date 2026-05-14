@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title></title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Caveat:wght@400;600&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #07070e;
+      --card: #0d0d1e;
+      --card-h: #131330;
+      --gold: #c4993a;
+      --gold-l: #dbb85a;
+      --gold-d: rgba(196,153,58,0.11);
+      --rose: #c27ba0;
+      --rose-l: #dba0c4;
+      --rose-d: rgba(194,123,160,0.13);
+      --blue: #7aa3c2;
+      --blue-d: rgba(122,163,194,0.13);
+      --cream: #e8dfd0;
+      --text: #a89e90;
+      --muted: #453e3a;
+      --border: rgba(196,153,58,0.12);
+      --border-h: rgba(196,153,58,0.35);
+      color-scheme: dark;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ── STARFIELD ──────────────────────── */
+    #starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+    /* ── SETUP SCREEN ──────────────────── */
+    #setup-screen {
+      position: fixed; inset: 0; z-index: 300;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .setup-card {
+      background: var(--card);
+      border: 1px solid rgba(196,153,58,0.22);
+      border-radius: 20px;
+      padding: 34px 30px;
+      max-width: 520px; width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .setup-card::-webkit-scrollbar { width: 4px; }
+    .setup-card::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 10px; }
+
+    .setup-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 30px; font-style: italic; font-weight: 300;
+      color: var(--gold-l);
+      text-align: center; margin-bottom: 4px;
+    }
+    .setup-subtitle {
+      font-size: 11px; color: var(--muted);
+      letter-spacing: 0.12em; text-align: center; margin-bottom: 28px;
+    }
+    .setup-steps {
+      list-style: none; counter-reset: st;
+      margin-bottom: 22px;
+    }
+    .setup-steps li {
+      counter-increment: st;
+      display: flex; gap: 13px;
+      margin-bottom: 14px;
+      font-size: 12.5px; color: var(--text); line-height: 1.65;
+      align-items: flex-start;
+    }
+    .setup-steps li::before {
+      content: counter(st);
+      background: var(--gold-d); border: 1px solid var(--gold);
+      color: var(--gold-l); font-size: 11px; font-weight: 600;
+      min-width: 24px; height: 24px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .setup-steps a { color: var(--gold); text-decoration: none; }
+    .setup-steps a:hover { text-decoration: underline; }
+    .setup-steps code {
+      background: rgba(196,153,58,0.1);
+      border: 1px solid rgba(196,153,58,0.2);
+      border-radius: 4px; padding: 1px 6px;
+      font-family: monospace; font-size: 11.5px; color: var(--gold-l);
+    }
+    .setup-divider {
+      border: none; border-top: 1px solid var(--border);
+      margin: 20px 0;
+    }
+    .setup-lbl {
+      display: block; font-size: 10px; color: var(--muted);
+      letter-spacing: 0.13em; text-transform: uppercase; margin-bottom: 8px;
+    }
+    #setup-paste {
+      width: 100%;
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--cream); font-family: monospace; font-size: 11.5px;
+      padding: 13px; border-radius: 10px;
+      resize: vertical; min-height: 120px;
+      outline: none; transition: border-color 0.2s;
+      line-height: 1.55; margin-bottom: 10px; display: block;
+    }
+    #setup-paste:focus { border-color: rgba(196,153,58,0.4); }
+    #setup-paste::placeholder { color: var(--muted); }
+    #setup-error {
+      background: rgba(194,123,160,0.1);
+      border: 1px solid rgba(194,123,160,0.3);
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 12px; color: var(--rose-l); margin-bottom: 10px;
+    }
+    .setup-rules {
+      background: rgba(196,153,58,0.06);
+      border: 1px solid rgba(196,153,58,0.18);
+      border-radius: 10px; padding: 12px 14px;
+      font-family: monospace; font-size: 12px;
+      color: var(--gold-l); margin: 10px 0 0; white-space: pre;
+    }
+
+    /* ── GEAR BTN ──────────────────────── */
+    #gear-btn {
+      position: fixed; bottom: 20px; right: 20px;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); font-size: 17px;
+      cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+      z-index: 40; transition: all 0.2s;
+    }
+    #gear-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+    /* ── NAV ───────────────────────────── */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: center; gap: 8px;
+      padding: 13px 20px;
+      background: rgba(7,7,14,0.88);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text); font-family: 'Montserrat', sans-serif;
+      font-weight: 400; font-size: 12px; letter-spacing: 0.06em;
+      padding: 7px 18px; border-radius: 100px;
+      cursor: pointer; transition: all 0.25s ease;
+    }
+    .nav-btn:hover { border-color: var(--border-h); color: var(--gold-l); }
+    .nav-btn.active { background: var(--gold-d); border-color: var(--gold); color: var(--gold-l); }
+
+    /* ── SECTIONS ──────────────────────── */
+    .page-section {
+      display: none; position: relative; z-index: 1;
+      max-width: 880px; margin: 0 auto;
+      padding: 88px 24px 80px;
+      animation: fadeUp 0.35s ease both;
+    }
+    .page-section.active-section { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── CALENDAR ──────────────────────── */
+    .cal-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 22px;
+    }
+    .cal-month-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 27px; font-weight: 300; font-style: italic;
+      color: var(--cream); flex: 1; text-align: center; letter-spacing: 0.04em;
+    }
+    .cal-arrow {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--gold); width: 34px; height: 34px; border-radius: 50%;
+      font-size: 19px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: all 0.2s;
+    }
+    .cal-arrow:hover { background: var(--gold-d); border-color: var(--gold); }
+    .weekdays {
+      display: grid; grid-template-columns: repeat(7,1fr);
+      gap: 4px; margin-bottom: 6px;
+    }
+    .weekdays span {
+      text-align: center; font-size: 10px;
+      letter-spacing: 0.13em; color: var(--muted);
+      font-weight: 500; text-transform: uppercase; padding: 3px 0;
+    }
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(7,1fr); gap: 5px;
+    }
+    .cal-cell {
+      aspect-ratio: 1; border-radius: 9px; cursor: pointer;
+      position: relative; overflow: hidden;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      align-items: center; padding-top: 7px;
+      transition: all 0.2s ease;
+    }
+    .cal-cell:hover {
+      border-color: var(--border-h); background: var(--card-h);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 18px rgba(196,153,58,0.07);
+    }
+    .cal-cell.empty {
+      background: transparent; border-color: transparent;
+      cursor: default; transform: none !important; box-shadow: none !important;
+    }
+    .cal-cell.is-today { border-color: var(--gold); box-shadow: 0 0 16px rgba(196,153,58,0.18); }
+    .cal-cell.has-photos { border-color: rgba(196,153,58,0.3); }
+    .cal-num {
+      font-size: 12px; font-weight: 400; color: var(--text);
+      position: relative; z-index: 2; user-select: none;
+    }
+    .cal-cell.is-today .cal-num { color: var(--gold-l); font-weight: 500; }
+    .cal-thumb {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 58%;
+      background-size: cover; background-position: center; opacity: 0.65;
+    }
+    .cal-count {
+      position: absolute; bottom: 3px; right: 3px;
+      background: rgba(196,153,58,0.88); color: #07070e;
+      font-size: 8px; font-weight: 600; padding: 1px 4px;
+      border-radius: 8px; z-index: 3;
+    }
+
+    /* ── DAY MODAL ─────────────────────── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.74);
+      backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+      z-index: 100;
+    }
+    .modal {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      z-index: 110; width: min(93vw,500px);
+      background: var(--card);
+      border: 1px solid rgba(196,153,58,0.22);
+      border-radius: 18px; overflow: hidden;
+      display: flex; flex-direction: column; max-height: 86vh;
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 22px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .modal-head h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px; font-style: italic; font-weight: 300; color: var(--cream);
+    }
+    .modal-close-btn {
+      background: none; border: none; color: var(--muted);
+      font-size: 23px; cursor: pointer; line-height: 1;
+      padding: 0 4px; transition: color 0.2s;
+    }
+    .modal-close-btn:hover { color: var(--rose); }
+    .modal-photos {
+      overflow-y: auto; flex: 1; padding: 14px 16px;
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 8px; align-content: start;
+    }
+    .empty-photos {
+      grid-column: 1/-1; text-align: center;
+      padding: 40px 0; color: var(--muted);
+      font-size: 13px; font-style: italic; line-height: 2;
+    }
+    .photo-thumb {
+      aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+      position: relative; cursor: pointer; background: var(--bg);
+    }
+    .photo-thumb img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.25s ease;
+    }
+    .photo-thumb:hover img { transform: scale(1.06); }
+    .photo-del {
+      position: absolute; top: 4px; right: 4px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: rgba(0,0,0,0.65); border: none; color: white;
+      font-size: 13px; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      line-height: 1; transition: background 0.2s;
+    }
+    .photo-thumb:hover .photo-del { display: flex; }
+    .photo-del:hover { background: var(--rose); }
+    .add-photo-label {
+      flex-shrink: 0; display: flex;
+      align-items: center; justify-content: center; gap: 8px;
+      margin: 4px 16px 16px; padding: 11px;
+      border: 1px dashed rgba(196,153,58,0.3); border-radius: 10px;
+      color: var(--gold); font-size: 13px; cursor: pointer;
+      transition: all 0.2s; font-family: 'Montserrat', sans-serif;
+    }
+    .add-photo-label:hover { background: var(--gold-d); border-style: solid; }
+    .add-photo-label input { display: none; }
+
+    /* ── COUNTDOWN ─────────────────────── */
+    .cd-wrap {
+      display: flex; flex-direction: column;
+      align-items: center; text-align: center;
+      padding: 44px 20px 40px;
+    }
+    .cd-pretitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 17px; font-style: italic; color: var(--muted);
+      letter-spacing: 0.14em; margin-bottom: 38px;
+    }
+    .cd-units {
+      display: flex; align-items: flex-start; gap: 10px;
+      flex-wrap: wrap; justify-content: center; margin-bottom: 32px;
+    }
+    .cd-unit {
+      display: flex; flex-direction: column; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px 22px 15px; min-width: 96px;
+      position: relative; overflow: hidden;
+    }
+    .cd-unit::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% -10%, rgba(196,153,58,0.07) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .cd-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 54px; font-weight: 300; color: var(--gold-l);
+      line-height: 1; font-feature-settings: 'tnum' 1;
+      min-width: 2ch; display: block; text-align: center;
+    }
+    .cd-unit-label {
+      font-size: 9px; letter-spacing: 0.2em; color: var(--muted);
+      font-weight: 500; text-transform: uppercase; margin-top: 8px;
+    }
+    .cd-sep {
+      font-family: 'Cormorant Garamond', serif; font-size: 44px;
+      color: rgba(196,153,58,0.25); padding-top: 20px; line-height: 1;
+      user-select: none;
+    }
+    .cd-subtitle {
+      font-family: 'Cormorant Garamond', serif; font-size: 21px;
+      font-style: italic; color: var(--text); margin-bottom: 40px;
+    }
+    .cd-edit-section {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px 26px;
+      max-width: 440px; width: 100%;
+    }
+    .cd-edit-lbl {
+      font-size: 10px; color: var(--muted); letter-spacing: 0.14em;
+      text-transform: uppercase; display: block; margin-bottom: 14px;
+    }
+    .cd-edit-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cd-date-display {
+      font-size: 12px; color: var(--muted);
+      margin-top: 12px; line-height: 1.6; text-align: center;
+    }
+
+    /* ── SHARED INPUTS ─────────────────── */
+    input[type="datetime-local"], input[type="date"] {
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--cream); padding: 9px 14px; border-radius: 8px;
+      font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 300;
+      outline: none; transition: border-color 0.2s; flex: 1; min-width: 170px;
+    }
+    input[type="datetime-local"]:focus, input[type="date"]:focus { border-color: rgba(196,153,58,0.4); }
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.55) sepia(1) saturate(2.5) hue-rotate(8deg); cursor: pointer;
+    }
+    .btn-gold {
+      background: var(--gold-d); border: 1px solid var(--gold);
+      color: var(--gold-l); padding: 9px 20px; border-radius: 8px;
+      font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 400;
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .btn-gold:hover { background: var(--gold); color: var(--bg); }
+
+    /* ── NOTES ─────────────────────────── */
+    .notes-wrap { max-width: 640px; margin: 0 auto; }
+    .note-composer {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px 22px 18px; margin-bottom: 28px;
+    }
+    .composer-row {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .author-toggle { display: flex; gap: 6px; }
+    .auth-btn {
+      background: none; border: 1px solid var(--border); color: var(--text);
+      font-family: 'Caveat', cursive; font-size: 17px;
+      padding: 5px 18px; border-radius: 100px; cursor: pointer; transition: all 0.22s;
+    }
+    .auth-btn[data-author="Alicia"].active { background: var(--rose-d); border-color: var(--rose); color: var(--rose-l); }
+    .auth-btn[data-author="Daniel"].active { background: var(--blue-d); border-color: var(--blue); color: var(--blue); }
+    .date-pick { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .date-pick input[type="date"] { min-width: 0; padding: 6px 10px; font-size: 11px; }
+    .btn-small {
+      background: none; border: 1px solid var(--border); color: var(--muted);
+      font-family: 'Montserrat', sans-serif; font-size: 10px; letter-spacing: 0.08em;
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .btn-small:hover { border-color: var(--gold); color: var(--gold); }
+    #note-input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--cream); font-family: 'Caveat', cursive; font-size: 20px;
+      padding: 14px 16px; border-radius: 10px; resize: vertical;
+      min-height: 110px; outline: none; transition: border-color 0.2s;
+      line-height: 1.55; display: block; margin-bottom: 14px;
+    }
+    #note-input:focus { border-color: rgba(196,153,58,0.3); }
+    #note-input::placeholder { color: var(--muted); font-style: italic; }
+    .composer-footer { display: flex; justify-content: space-between; align-items: center; }
+    .kbd-hint { font-size: 10px; color: var(--muted); letter-spacing: 0.05em; }
+    #notes-list { display: flex; flex-direction: column; gap: 14px; }
+    .empty-notes {
+      text-align: center; color: var(--muted); font-style: italic;
+      font-size: 14px; padding: 50px 0; line-height: 2;
+    }
+    .note-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-left-width: 3px; border-radius: 12px; padding: 16px 18px;
+      transition: box-shadow 0.2s;
+    }
+    .note-card:hover { box-shadow: 0 2px 16px rgba(0,0,0,0.3); }
+    .note-alicia { border-left-color: var(--rose); }
+    .note-daniel { border-left-color: var(--blue); }
+    .note-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .note-who { font-family: 'Caveat', cursive; font-size: 20px; font-weight: 600; }
+    .note-alicia .note-who { color: var(--rose-l); }
+    .note-daniel .note-who { color: var(--blue); }
+    .note-when { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-left: auto; }
+    .note-del {
+      background: none; border: none; color: var(--muted); font-size: 20px;
+      cursor: pointer; padding: 0 0 0 6px; transition: color 0.2s;
+      line-height: 1; flex-shrink: 0;
+    }
+    .note-del:hover { color: var(--rose); }
+    .note-text { font-family: 'Caveat', cursive; font-size: 19px; color: var(--text); line-height: 1.55; }
+
+    /* ── LIGHTBOX ──────────────────────── */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+      z-index: 200; display: flex; align-items: center; justify-content: center;
+    }
+    .lightbox img {
+      max-width: 90vw; max-height: 90vh; object-fit: contain;
+      border-radius: 6px; box-shadow: 0 0 60px rgba(0,0,0,0.6);
+    }
+    #lb-close {
+      position: fixed; top: 18px; right: 22px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+      color: var(--cream); font-size: 22px; width: 42px; height: 42px;
+      border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    #lb-close:hover { background: var(--rose); border-color: var(--rose); }
+
+    /* ── SCROLLBAR ─────────────────────── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+    /* ── RESPONSIVE ────────────────────── */
+    @media (max-width: 520px) {
+      .nav-btn { padding: 7px 12px; font-size: 11px; }
+      .cd-num { font-size: 40px; }
+      .cd-unit { min-width: 74px; padding: 16px 12px 12px; }
+      .cd-sep { font-size: 36px; padding-top: 14px; }
+      .page-section { padding: 80px 14px 60px; }
+      .cal-cell { border-radius: 6px; }
+      .cal-num { font-size: 10px; }
+      .setup-card { padding: 26px 20px; }
+    }
+    @media (max-width: 360px) {
+      .cd-units { gap: 5px; }
+      .cd-unit { min-width: 62px; }
+      .cd-num { font-size: 32px; }
+      .cd-sep { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="starfield"></canvas>
+
+  <!-- ═══════════════════════════════ SETUP SCREEN ═══════════════════════════════ -->
+  <div id="setup-screen">
+    <div class="setup-card">
+      <h1 class="setup-title">✦ Conectar Firebase ✦</h1>
+      <p class="setup-subtitle">Para que os veáis todo el uno al otro en tiempo real</p>
+
+      <ol class="setup-steps">
+        <li>
+          Ve a <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a>
+          e inicia sesión con tu cuenta de Google.
+        </li>
+        <li>
+          Pulsa <strong>"Crear un proyecto"</strong>, ponle un nombre (ej: <code>danielyalicia</code>)
+          y desactiva Google Analytics si quieres. Pulsa <strong>"Crear proyecto"</strong>.
+        </li>
+        <li>
+          En el menú izquierdo pulsa <strong>"Realtime Database"</strong> →
+          <strong>"Crear base de datos"</strong> → elige cualquier región →
+          selecciona <strong>"Comenzar en modo de prueba"</strong> → <strong>"Habilitar"</strong>.
+        </li>
+        <li>
+          Ve a <strong>Reglas</strong> (pestaña dentro de Realtime Database) y pega esto:
+          <div class="setup-rules">{ "rules": { ".read": true, ".write": true } }</div>
+          Pulsa <strong>"Publicar"</strong>.
+        </li>
+        <li>
+          Ve al icono ⚙️ → <strong>"Configuración del proyecto"</strong> → baja hasta
+          <strong>"Tus aplicaciones"</strong> → pulsa el icono <strong>&lt;/&gt;</strong>
+          (Web) → pon cualquier nombre → <strong>"Registrar aplicación"</strong>.
+        </li>
+        <li>
+          Copia todo el bloque <code>firebaseConfig = { ... }</code> que aparece
+          y pégalo aquí abajo:
+        </li>
+      </ol>
+
+      <hr class="setup-divider">
+      <label class="setup-lbl" for="setup-paste">Pega aquí tu configuración de Firebase</label>
+      <textarea id="setup-paste" placeholder="const firebaseConfig = {
+  apiKey: &quot;AIzaSy...&quot;,
+  authDomain: &quot;proyecto.firebaseapp.com&quot;,
+  databaseURL: &quot;https://proyecto-default-rtdb.firebaseio.com&quot;,
+  projectId: &quot;proyecto-id&quot;,
+  ...
+};"></textarea>
+
+      <div id="setup-error" class="hidden">
+        ⚠️ No se encontró una configuración válida. Asegúrate de pegar el bloque completo
+        de <code>firebaseConfig</code> y que incluya <code>databaseURL</code>.
+      </div>
+
+      <button class="btn-gold" id="setup-save" style="width:100%;padding:12px;font-size:13px;margin-top:4px;">
+        Guardar y conectar →
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ MAIN APP ═══════════════════════════════ -->
+  <div id="app" class="hidden">
+
+    <nav class="nav">
+      <button class="nav-btn active" data-target="calendar">🗓 Calendario</button>
+      <button class="nav-btn"        data-target="countdown">⏳ Cuenta Atrás</button>
+      <button class="nav-btn"        data-target="notes">📝 Notas</button>
+    </nav>
+
+    <!-- CALENDAR -->
+    <section id="calendar" class="page-section active-section">
+      <div class="cal-header">
+        <button class="cal-arrow" id="prev-month">‹</button>
+        <h2 class="cal-month-title" id="month-title">—</h2>
+        <button class="cal-arrow" id="next-month">›</button>
+      </div>
+      <div class="weekdays">
+        <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div id="cal-grid" class="cal-grid"></div>
+    </section>
+
+    <!-- COUNTDOWN -->
+    <section id="countdown" class="page-section">
+      <div class="cd-wrap">
+        <p class="cd-pretitle">Faltan...</p>
+        <div class="cd-units">
+          <div class="cd-unit"><span class="cd-num" id="cd-d">--</span><span class="cd-unit-label">días</span></div>
+          <span class="cd-sep">:</span>
+          <div class="cd-unit"><span class="cd-num" id="cd-h">--</span><span class="cd-unit-label">horas</span></div>
+          <span class="cd-sep">:</span>
+          <div class="cd-unit"><span class="cd-num" id="cd-m">--</span><span class="cd-unit-label">minutos</span></div>
+          <span class="cd-sep">:</span>
+          <div class="cd-unit"><span class="cd-num" id="cd-s">--</span><span class="cd-unit-label">segundos</span></div>
+        </div>
+        <p class="cd-subtitle">para vernos ♡</p>
+        <div class="cd-edit-section">
+          <span class="cd-edit-lbl">Cambiar la fecha de encuentro</span>
+          <div class="cd-edit-row">
+            <input type="datetime-local" id="cd-date-input">
+            <button class="btn-gold" id="cd-save">Guardar</button>
+          </div>
+          <p class="cd-date-display" id="cd-date-display"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTES -->
+    <section id="notes" class="page-section">
+      <div class="notes-wrap">
+        <div class="note-composer">
+          <div class="composer-row">
+            <div class="author-toggle">
+              <button class="auth-btn active" data-author="Alicia">Alicia</button>
+              <button class="auth-btn"        data-author="Daniel">Daniel</button>
+            </div>
+            <div class="date-pick">
+              <input type="date" id="note-date">
+              <button class="btn-small" id="note-today">Hoy</button>
+            </div>
+          </div>
+          <textarea id="note-input" placeholder="Escribe aquí tu nota..."></textarea>
+          <div class="composer-footer">
+            <span class="kbd-hint">Ctrl + Enter para guardar</span>
+            <button class="btn-gold" id="note-save">Guardar nota</button>
+          </div>
+        </div>
+        <div id="notes-list"></div>
+      </div>
+    </section>
+
+  </div><!-- /#app -->
+
+  <!-- Gear / settings button -->
+  <button id="gear-btn" class="hidden" title="Cambiar configuración de Firebase">⚙</button>
+
+  <!-- DAY MODAL -->
+  <div class="overlay hidden" id="day-overlay"></div>
+  <div class="modal hidden" id="day-modal">
+    <div class="modal-head">
+      <h3 id="modal-title">—</h3>
+      <button class="modal-close-btn" id="modal-close">×</button>
+    </div>
+    <div class="modal-photos" id="modal-photos"></div>
+    <label class="add-photo-label">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Añadir foto
+      <input type="file" id="photo-input" accept="image/*" multiple>
+    </label>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox hidden" id="lightbox">
+    <button id="lb-close">×</button>
+    <img id="lb-img" src="" alt="">
+  </div>
+
+  <!-- ═══════════════════════════════ SCRIPT ═══════════════════════════════ -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* ════════════════════════════════════
+       CONFIG MANAGEMENT
+    ════════════════════════════════════ */
+    const CONFIG_KEY = 'fb_cfg_v2';
+
+    function getConfig() {
+      try { return JSON.parse(atob(localStorage.getItem(CONFIG_KEY) || '')); }
+      catch { return null; }
+    }
+
+    function storeConfig(cfg) {
+      localStorage.setItem(CONFIG_KEY, btoa(JSON.stringify(cfg)));
+    }
+
+    function clearConfig() {
+      localStorage.removeItem(CONFIG_KEY);
+    }
+
+    function parseFirebaseConfig(text) {
+      const ex = key => {
+        const m = text.match(new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`));
+        return m ? m[1] : null;
+      };
+      const cfg = {
+        apiKey:            ex('apiKey'),
+        authDomain:        ex('authDomain'),
+        databaseURL:       ex('databaseURL'),
+        projectId:         ex('projectId'),
+        storageBucket:     ex('storageBucket'),
+        messagingSenderId: ex('messagingSenderId'),
+        appId:             ex('appId'),
+      };
+      // Try to construct databaseURL from projectId if missing
+      if (!cfg.databaseURL && cfg.projectId) {
+        cfg.databaseURL = `https://${cfg.projectId}-default-rtdb.firebaseio.com`;
+      }
+      if (!cfg.apiKey || !cfg.databaseURL) return null;
+      return cfg;
+    }
+
+    /* ════════════════════════════════════
+       FIREBASE INIT
+    ════════════════════════════════════ */
+    let db = null;
+
+    function initFirebase(cfg) {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        db = firebase.database();
+        return true;
+      } catch (e) {
+        console.error('Firebase init failed:', e);
+        return false;
+      }
+    }
+
+    /* ════════════════════════════════════
+       SETUP SCREEN
+    ════════════════════════════════════ */
+    const setupScreen = document.getElementById('setup-screen');
+    const appEl       = document.getElementById('app');
+    const gearBtn     = document.getElementById('gear-btn');
+    const setupError  = document.getElementById('setup-error');
+
+    function showSetup() {
+      setupScreen.classList.remove('hidden');
+      appEl.classList.add('hidden');
+      gearBtn.classList.add('hidden');
+    }
+
+    function hideSetup() {
+      setupScreen.classList.add('hidden');
+      appEl.classList.remove('hidden');
+      gearBtn.classList.remove('hidden');
+    }
+
+    document.getElementById('setup-save').addEventListener('click', () => {
+      const text = document.getElementById('setup-paste').value;
+      const cfg  = parseFirebaseConfig(text);
+      if (!cfg) {
+        setupError.classList.remove('hidden');
+        return;
+      }
+      setupError.classList.add('hidden');
+      storeConfig(cfg);
+      location.reload();
+    });
+
+    gearBtn.addEventListener('click', () => {
+      clearConfig();
+      location.reload();
+    });
+
+    /* ════════════════════════════════════
+       STARFIELD
+    ════════════════════════════════════ */
+    const canvas = document.getElementById('starfield');
+    const ctx    = canvas.getContext('2d');
+    let stars    = [];
+
+    function resizeCanvas() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 210 }, () => ({
+        x:     Math.random() * canvas.width,
+        y:     Math.random() * canvas.height,
+        r:     Math.random() * 1.1 + 0.2,
+        phase: Math.random() * Math.PI * 2,
+        spd:   Math.random() * 0.38 + 0.07,
+      }));
+    }
+
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const t = performance.now() / 1000;
+      stars.forEach(s => {
+        const a = (Math.sin(s.phase + t * s.spd) + 1) * 0.33 + 0.07;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(240,228,210,${a})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    drawStars();
+
+    /* ════════════════════════════════════
+       NAVIGATION
+    ════════════════════════════════════ */
+    function initNav() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active-section'));
+          btn.classList.add('active');
+          const sec = document.getElementById(btn.dataset.target);
+          sec.classList.add('active-section');
+          sec.style.animation = 'none';
+          sec.offsetHeight;
+          sec.style.animation = '';
+        });
+      });
+    }
+
+    /* ════════════════════════════════════
+       CALENDAR
+    ════════════════════════════════════ */
+    const MONTHS = [
+      'Enero','Febrero','Marzo','Abril','Mayo','Junio',
+      'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre',
+    ];
+
+    let calY = new Date().getFullYear();
+    let calM = new Date().getMonth();
+    let calMonthRef   = null;
+    let calMonthSnap  = {};
+    let modalDayRef   = null;
+    let modalY = null, modalM = null, modalD = null;
+
+    function dayPath(y, m, d) {
+      return `photos/${y}/${String(m + 1).padStart(2,'0')}/${String(d).padStart(2,'0')}`;
+    }
+    function monthPath(y, m) {
+      return `photos/${y}/${String(m + 1).padStart(2,'0')}`;
+    }
+
+    function listenMonth(y, m) {
+      if (calMonthRef) calMonthRef.off();
+      calMonthRef = db.ref(monthPath(y, m));
+      calMonthRef.on('value', snap => {
+        calMonthSnap = snap.val() || {};
+        renderCal();
+      });
+    }
+
+    function renderCal() {
+      document.getElementById('month-title').textContent = `${MONTHS[calM]} ${calY}`;
+      const grid    = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+      const firstDow = new Date(calY, calM, 1).getDay();
+      const offset   = firstDow === 0 ? 6 : firstDow - 1;
+      const days     = new Date(calY, calM + 1, 0).getDate();
+      const today    = new Date();
+
+      for (let i = 0; i < offset; i++) {
+        const el = document.createElement('div');
+        el.className = 'cal-cell empty';
+        grid.appendChild(el);
+      }
+
+      for (let d = 1; d <= days; d++) {
+        const dd      = String(d).padStart(2,'0');
+        const dayData = calMonthSnap[dd] || {};
+        const photos  = Object.values(dayData);
+        const isToday = today.getFullYear() === calY && today.getMonth() === calM && today.getDate() === d;
+
+        const el = document.createElement('div');
+        el.className = 'cal-cell'
+          + (isToday       ? ' is-today'   : '')
+          + (photos.length ? ' has-photos' : '');
+
+        let html = `<span class="cal-num">${d}</span>`;
+        if (photos.length) {
+          html += `<div class="cal-thumb" style="background-image:url('${photos[0]}')"></div>`;
+          if (photos.length > 1) html += `<span class="cal-count">+${photos.length}</span>`;
+        }
+        el.innerHTML = html;
+        el.addEventListener('click', () => openDayModal(calY, calM, d));
+        grid.appendChild(el);
+      }
+    }
+
+    function openDayModal(y, m, d) {
+      modalY = y; modalM = m; modalD = d;
+      document.getElementById('modal-title').textContent =
+        `${d} de ${MONTHS[m]} de ${y}`;
+      document.getElementById('day-overlay').classList.remove('hidden');
+      document.getElementById('day-modal').classList.remove('hidden');
+
+      if (modalDayRef) modalDayRef.off();
+      modalDayRef = db.ref(dayPath(y, m, d));
+      modalDayRef.on('value', snap => {
+        renderModalPhotos(snap.val() || {});
+      });
+    }
+
+    function closeDayModal() {
+      document.getElementById('day-overlay').classList.add('hidden');
+      document.getElementById('day-modal').classList.add('hidden');
+      if (modalDayRef) { modalDayRef.off(); modalDayRef = null; }
+    }
+
+    function renderModalPhotos(dayData) {
+      const entries   = Object.entries(dayData); // [[key, base64], ...]
+      const container = document.getElementById('modal-photos');
+      container.innerHTML = '';
+
+      if (!entries.length) {
+        container.innerHTML =
+          '<p class="empty-photos">Aún no hay fotos ✦<br>¡Añade un recuerdo!</p>';
+        return;
+      }
+
+      entries.forEach(([key, src]) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'photo-thumb';
+
+        const img = document.createElement('img');
+        img.src = src; img.loading = 'lazy'; img.alt = 'Recuerdo';
+        img.addEventListener('click', () => openLightbox(src));
+
+        const del = document.createElement('button');
+        del.className   = 'photo-del';
+        del.textContent = '×';
+        del.title = 'Eliminar foto';
+        del.addEventListener('click', e => {
+          e.stopPropagation();
+          db.ref(`${dayPath(modalY, modalM, modalD)}/${key}`).remove();
+        });
+
+        wrap.appendChild(img);
+        wrap.appendChild(del);
+        container.appendChild(wrap);
+      });
+    }
+
+    function compressImage(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onerror = () => resolve(null);
+        reader.onload = e => {
+          const img = new Image();
+          img.onerror = () => resolve(null);
+          img.onload = () => {
+            const MAX = 800;
+            let w = img.width, h = img.height;
+            if (w > MAX || h > MAX) {
+              const r = Math.min(MAX / w, MAX / h);
+              w = Math.round(w * r); h = Math.round(h * r);
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function initCalendar() {
+      document.getElementById('prev-month').addEventListener('click', () => {
+        calM--; if (calM < 0) { calM = 11; calY--; }
+        listenMonth(calY, calM);
+      });
+      document.getElementById('next-month').addEventListener('click', () => {
+        calM++; if (calM > 11) { calM = 0; calY++; }
+        listenMonth(calY, calM);
+      });
+      document.getElementById('modal-close').addEventListener('click', closeDayModal);
+      document.getElementById('day-overlay').addEventListener('click', closeDayModal);
+
+      document.getElementById('photo-input').addEventListener('change', async e => {
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+        const ref = db.ref(dayPath(modalY, modalM, modalD));
+        for (const f of files) {
+          const b64 = await compressImage(f);
+          if (b64) ref.push(b64);
+        }
+        e.target.value = '';
+      });
+
+      listenMonth(calY, calM);
+    }
+
+    /* ════════════════════════════════════
+       COUNTDOWN
+    ════════════════════════════════════ */
+    let cdTarget = null;
+    let cdInterval = null;
+
+    function tick() {
+      if (!cdTarget) return;
+      const diff = new Date(cdTarget).getTime() - Date.now();
+      const set  = (id, v) => { document.getElementById(id).textContent = v; };
+
+      if (diff <= 0) {
+        set('cd-d', '¡YA!');
+        set('cd-h', '00'); set('cd-m', '00'); set('cd-s', '00');
+        return;
+      }
+      set('cd-d', Math.floor(diff / 86400000));
+      set('cd-h', String(Math.floor((diff % 86400000) / 3600000)).padStart(2,'0'));
+      set('cd-m', String(Math.floor((diff % 3600000)  / 60000)).padStart(2,'0'));
+      set('cd-s', String(Math.floor((diff % 60000)    / 1000)).padStart(2,'0'));
+    }
+
+    function showCdDate(t) {
+      const el = document.getElementById('cd-date-display');
+      if (!t) { el.textContent = ''; return; }
+      const d  = new Date(t);
+      const ds = d.toLocaleDateString('es-ES',
+        { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      const ts = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      el.textContent = `📅 ${ds} · ${ts}`;
+    }
+
+    function initCountdown() {
+      db.ref('countdown/target').on('value', snap => {
+        const val = snap.val();
+        cdTarget = val || null;
+        if (val) {
+          document.getElementById('cd-date-input').value = val;
+          showCdDate(val);
+        } else {
+          ['cd-d','cd-h','cd-m','cd-s'].forEach(id => {
+            document.getElementById(id).textContent = '--';
+          });
+        }
+        tick();
+      });
+
+      if (cdInterval) clearInterval(cdInterval);
+      cdInterval = setInterval(tick, 1000);
+
+      document.getElementById('cd-save').addEventListener('click', () => {
+        const val = document.getElementById('cd-date-input').value;
+        if (!val) return;
+        db.ref('countdown/target').set(val);
+      });
+    }
+
+    /* ════════════════════════════════════
+       NOTES
+    ════════════════════════════════════ */
+    let currentAuthor = 'Alicia';
+
+    function formatNoteDate(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-');
+      return `${parseInt(d)} de ${MONTHS[parseInt(m) - 1]} de ${y}`;
+    }
+
+    function renderNotes(notesList) {
+      const el = document.getElementById('notes-list');
+      if (!notesList.length) {
+        el.innerHTML =
+          '<p class="empty-notes">Aún no hay notas ✦<br>¡Escribe algo bonito!</p>';
+        return;
+      }
+      el.innerHTML = notesList.map(n => {
+        const cls  = n.author === 'Alicia' ? 'note-alicia' : 'note-daniel';
+        const safe = (n.text || '')
+          .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+          .replace(/\n/g,'<br>');
+        return `
+          <div class="note-card ${cls}">
+            <div class="note-top">
+              <span class="note-who">${n.author}:</span>
+              <span class="note-when">${formatNoteDate(n.date)}</span>
+              <button class="note-del" data-id="${n.id}">×</button>
+            </div>
+            <div class="note-text">${safe}</div>
+          </div>`;
+      }).join('');
+
+      el.querySelectorAll('.note-del').forEach(btn => {
+        btn.addEventListener('click', () => {
+          db.ref(`notes/${btn.dataset.id}`).remove();
+        });
+      });
+    }
+
+    function initNotes() {
+      // Set today's date as default
+      document.getElementById('note-date').value =
+        new Date().toISOString().slice(0,10);
+
+      // Real-time listener — newest first
+      db.ref('notes').orderByChild('ts').on('value', snap => {
+        const list = [];
+        snap.forEach(child => {
+          list.unshift({ id: child.key, ...child.val() });
+        });
+        renderNotes(list);
+      });
+
+      // Author toggle
+      document.querySelectorAll('.auth-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.auth-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentAuthor = btn.dataset.author;
+        });
+      });
+
+      // Today button
+      document.getElementById('note-today').addEventListener('click', () => {
+        document.getElementById('note-date').value =
+          new Date().toISOString().slice(0,10);
+      });
+
+      // Save note
+      const saveNote = () => {
+        const text = document.getElementById('note-input').value.trim();
+        if (!text) return;
+        const date = document.getElementById('note-date').value
+                  || new Date().toISOString().slice(0,10);
+        db.ref('notes').push({
+          author: currentAuthor,
+          date,
+          text,
+          ts: Date.now(),
+        });
+        document.getElementById('note-input').value = '';
+      };
+
+      document.getElementById('note-save').addEventListener('click', saveNote);
+      document.getElementById('note-input').addEventListener('keydown', e => {
+        if (e.ctrlKey && e.key === 'Enter') saveNote();
+      });
+    }
+
+    /* ════════════════════════════════════
+       LIGHTBOX
+    ════════════════════════════════════ */
+    function openLightbox(src) {
+      document.getElementById('lb-img').src = src;
+      document.getElementById('lightbox').classList.remove('hidden');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+      document.getElementById('lb-img').src = '';
+    }
+
+    function initLightbox() {
+      document.getElementById('lb-close').addEventListener('click', closeLightbox);
+      document.getElementById('lightbox').addEventListener('click', e => {
+        if (e.target.id === 'lightbox') closeLightbox();
+      });
+    }
+
+    /* ════════════════════════════════════
+       ESCAPE KEY
+    ════════════════════════════════════ */
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (!document.getElementById('lightbox').classList.contains('hidden'))  closeLightbox();
+      if (!document.getElementById('day-modal').classList.contains('hidden')) closeDayModal();
+    });
+
+    /* ════════════════════════════════════
+       BOOT
+    ════════════════════════════════════ */
+    const cfg = getConfig();
+    if (cfg && initFirebase(cfg)) {
+      hideSetup();
+      initNav();
+      initCalendar();
+      initCountdown();
+      initNotes();
+      initLightbox();
+    } else {
+      showSetup();
+    }
+
+  })();
+  </script>
+</body>
+</html>
